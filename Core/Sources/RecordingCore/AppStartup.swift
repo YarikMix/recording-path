@@ -30,10 +30,7 @@ public final class AppStartup {
                 _ = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
                 return folder
             },
-            requestNotifications: {
-                do { return try await center.requestAuthorization(options: [.alert]) }
-                catch { return false }
-            },
+            requestNotifications: Self.requestNotificationAuthorization,
             registerLogin: {
                 let service = SMAppService.mainApp
                 if service.status == .notRegistered { try service.register() }
@@ -53,6 +50,11 @@ public final class AppStartup {
                 presenter.post()
             }
         )
+    }
+
+    nonisolated private static func requestNotificationAuthorization() async -> Bool {
+        do { return try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) }
+        catch { return false }
     }
 
     init(defaults: UserDefaults, desktop: @escaping () throws -> URL,
