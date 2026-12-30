@@ -1,0 +1,39 @@
+name: macOS
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Получить исходники
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Проверить Apple Silicon
+        run: test "$(uname -m)" = arm64
+      - name: Проверить библиотеку
+        run: |
+          set -euo pipefail
+          swift test --package-path Core 2>&1 | tee "$RUNNER_TEMP/core-tests.log"
+          grep -Eq 'Test run with [1-9][0-9]* tests?( in [1-9][0-9]* suites?)? passed after ' "$RUNNER_TEMP/core-tests.log"
+      - name: Проверить синтаксис и метаданные
+        run: bash -n Scripts/package.sh && plutil -lint Resources/Info.plist
+      - name: Собрать и проверить приложение и ZIP
+        run: bash Scripts/package.sh
+      - name: Сохранить проверенный ZIP
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: RecordingPath.zip
+          path: dist/RecordingPath.zip
+          if-no-files-found: error
